@@ -42,6 +42,7 @@ class CopyFileAddressActivity : Activity() {
         }
 
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        @Suppress("UsePropertyAccessSyntax")
         clipboard.setPrimaryClip(ClipData.newPlainText("File Address", url))
         toast("File address copied!")
     }
@@ -54,8 +55,8 @@ class CopyFileAddressActivity : Activity() {
 
         val (label, relativePath) = FileManager.findSharedLocation(realPath) ?: return null
 
-        val port = WebDAVService.activeServers.firstOrNull()?.port ?: return null
-        val base = WebDAVService.baseAddressForPort(port)
+        if (WebDAVService.activeServerInfo == null) return null
+        val base = WebDAVService.baseAddress()
 
         val safeLabel = FileManager.urlSafeSegment(label)
         val safeRelative =

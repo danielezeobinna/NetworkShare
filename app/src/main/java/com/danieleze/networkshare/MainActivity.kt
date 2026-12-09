@@ -539,6 +539,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                                                         val adWidthPx = dm.widthPixels.toFloat()
                                                         val adWidth =
                                                             (adWidthPx / dm.density).toInt()
+                                                        @Suppress("UsePropertyAccessSyntax")
                                                         setAdSize(
                                                             AdSize.getInlineAdaptiveBannerAdSize(
                                                                 adWidth,

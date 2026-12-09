@@ -366,7 +366,6 @@ object FileManager {
             }
 
             // Samsung My Files FileProvider — path is embedded directly in the URI segments
-            @Suppress("SpellCheckingInspection")
             if (uri.authority == "com.sec.android.app.myfiles.FileProvider") {
                 val segments = uri.pathSegments
                 val storageIndex = segments.indexOf("device_storage")
