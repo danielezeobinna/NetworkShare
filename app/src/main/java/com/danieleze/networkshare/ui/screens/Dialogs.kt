@@ -2,38 +2,20 @@ package com.danieleze.networkshare.ui.screens
 
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.foundation.text.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.text.input.*
+import androidx.compose.ui.unit.*
+import androidx.compose.ui.window.*
 import com.danieleze.networkshare.ui.theme.AppTheme
 
 @Composable
@@ -68,7 +50,11 @@ fun LocationOffDialog(
                 modifier = Modifier
                     .offset(y = (-24).dp)
                     .fillMaxWidth(0.95f)
-                    .padding(horizontal = 4.dp),
+                    .padding(horizontal = 4.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {},
                 shape = RoundedCornerShape(28.dp),
                 color = if (isDark) Color(0xFF252525) else Color(0xFFFCFCFC),
                 tonalElevation = 6.dp
@@ -141,7 +127,11 @@ fun UnknownNetworkDialog(
                 modifier = Modifier
                     .offset(y = (-24).dp)
                     .fillMaxWidth(0.95f)
-                    .padding(horizontal = 4.dp),
+                    .padding(horizontal = 4.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {},
                 shape = RoundedCornerShape(28.dp),
                 color = if (isDark) Color(0xFF252525) else Color(0xFFFCFCFC),
                 tonalElevation = 6.dp
@@ -220,7 +210,11 @@ fun NoNetworkDialog(
                 modifier = Modifier
                     .offset(y = (-24).dp)
                     .fillMaxWidth(0.95f)
-                    .padding(horizontal = 4.dp),
+                    .padding(horizontal = 4.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {},
                 shape = RoundedCornerShape(28.dp),
                 color = if (isDark) Color(0xFF252525) else Color(0xFFFCFCFC),
                 tonalElevation = 6.dp
@@ -308,7 +302,11 @@ fun NotificationPermissionDialog(
                 modifier = Modifier
                     .offset(y = (-24).dp)
                     .fillMaxWidth(0.95f)
-                    .padding(horizontal = 4.dp),
+                    .padding(horizontal = 4.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {},
                 shape = RoundedCornerShape(28.dp),
                 color = if (isDark) Color(0xFF252525) else Color(0xFFFCFCFC),
                 tonalElevation = 6.dp
@@ -340,6 +338,121 @@ fun NotificationPermissionDialog(
                         })
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text("Open Settings", color = Color(0xFF2BAED5), fontSize = 18.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SetPortDialog(
+    show: Boolean,
+    currentPort: Int?,
+    appTheme: AppTheme,
+    onDismiss: () -> Unit,
+    onSave: (Int?) -> Unit
+) {
+    if (!show) return
+    val isDark = when (appTheme) {
+        AppTheme.LIGHT -> false; AppTheme.DARK -> true; AppTheme.SYSTEM -> isSystemInDarkTheme()
+    }
+    var text by remember { mutableStateOf(currentPort?.toString() ?: "") }
+    val isValid = text.isEmpty() || text.toIntOrNull() in 1024..65535
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        val focusManager = LocalFocusManager.current
+        Box(
+            modifier = Modifier
+                .fillMaxSize(0.98f)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) { onDismiss() }, contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier
+                    .offset(y = (-24).dp)
+                    .fillMaxWidth(0.95f)
+                    .padding(horizontal = 4.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { focusManager.clearFocus() },
+                shape = RoundedCornerShape(28.dp),
+                color = if (isDark) Color(0xFF252525) else Color(0xFFFCFCFC),
+                tonalElevation = 6.dp
+            ) {
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Text(
+                        text = "Set Port",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "A port is optional. Leave it empty to use the automatic port, or enter a number from 1024 to 65535.",
+                        fontSize = 16.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { new ->
+                            if (new.length <= 5 && new.all { it.isDigit() }) text = new
+                        },
+                        label = { Text("Port") },
+                        singleLine = true,
+                        isError = !isValid,
+                        supportingText = {
+                            if (!isValid) Text("Must be between 1024 and 65535")
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                if (isValid) {
+                                    onSave(text.toIntOrNull())
+                                    onDismiss()
+                                }
+                            }
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Cancel", color = Color(0xFF2BAED5), fontSize = 16.sp)
+                        }
+                        VerticalDivider(
+                            modifier = Modifier
+                                .height(20.dp)
+                                .width(1.dp),
+                            color = Color.Gray.copy(alpha = 0.2f)
+                        )
+                        TextButton(
+                            onClick = { onSave(text.toIntOrNull()); onDismiss() },
+                            enabled = isValid,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                "Save",
+                                color = Color(0xFF2BAED5).copy(alpha = if (isValid) 1f else 0.38f),
+                                fontSize = 16.sp
+                            )
+                        }
                     }
                 }
             }

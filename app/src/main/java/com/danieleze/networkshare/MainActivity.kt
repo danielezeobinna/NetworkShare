@@ -314,6 +314,13 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                                                     }
                                                 }
                                             )
+                                            SetPortDialog(
+                                                show = viewModel.showPortDialog,
+                                                currentPort = viewModel.port,
+                                                appTheme = viewModel.appTheme,
+                                                onDismiss = { viewModel.showPortDialog = false },
+                                                onSave = { newPort -> viewModel.savePort(newPort, this@MainActivity) }
+                                            )
 
                                             val screenState = when {
                                                 showUserGuide.value -> "userGuide"
@@ -380,18 +387,9 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                                                         isPending = viewModel.isPending,
                                                         addresses = viewModel.serverAddresses,
                                                         addressesFallback = viewModel.serverAddressesFallback,
+                                                        onOpenPortDialog = { viewModel.showPortDialog = true },
                                                         onToggle = { start -> handleToggle(start) },
-                                                        onReload = {
-                                                            if (viewModel.isDiscoveryOn) {
-                                                                startService(
-                                                                    Intent(
-                                                                        this@MainActivity,
-                                                                        WebDAVService::class.java
-                                                                    ).apply {
-                                                                        action = "RESTART_SERVERS"
-                                                                    })
-                                                            }
-                                                        },
+                                                        onReload = { viewModel.restartServer(this@MainActivity) },
                                                         onNoNetwork = {
                                                             viewModel.showNetworkDialog = true
                                                         },

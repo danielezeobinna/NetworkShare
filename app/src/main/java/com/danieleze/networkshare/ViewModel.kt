@@ -1,10 +1,8 @@
 package com.danieleze.networkshare
 
 import android.app.Application
-import android.content.Context
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import android.content.*
+import androidx.compose.runtime.*
 import androidx.core.content.edit
 import com.danieleze.networkshare.ui.theme.AppTheme
 import java.io.File
@@ -78,6 +76,23 @@ class ViewModel(application: Application) : androidx.lifecycle.AndroidViewModel(
         set(value) {
             WebDAVService.isWaitingForHotspot = value
         }
+    var showPortDialog by mutableStateOf(false)
+    val port: Int? get() = WebDAVService.port.value
+
+    fun restartServer(context: Context) {
+        if (!isDiscoveryOn) return
+        context.startService(
+            Intent(context, WebDAVService::class.java).apply {
+                action = WebDAVService.ACTION_RESTART
+            })
+    }
+
+    fun savePort(value: Int?, context: Context) {
+        if (value == port) return
+        WebDAVService.port.value = value
+        WebDAVService.savePaths(context)
+        restartServer(context)
+    }
 
     fun setAuthEnabled(enabled: Boolean, context: Context) {
         WebDAVService.isAuthEnabled.value = enabled

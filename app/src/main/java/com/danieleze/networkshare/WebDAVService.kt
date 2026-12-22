@@ -234,6 +234,7 @@ class WebDAVService : Service(),
     override fun authSwitch() = isAuthEnabled.value
     override fun authToken() = generateToken()
     override fun getIpAddress(): String? = NetworkManager.getLocalIpAddress()
+    override fun getPort(): Int? = port.value
 
     override fun getObjects(uri: String): Any? {
         if (!isNetworkTrusted.value) {
@@ -576,6 +577,7 @@ class WebDAVService : Service(),
         var isAuthEnabled = mutableStateOf(false)
         var isNetworkTrusted = mutableStateOf(false)
         var pendingTrustSsid = mutableStateOf<String?>(null)
+        var port = mutableStateOf<Int?>(null)
         var username = mutableStateOf(sanitizeHostnameSegment(Build.MODEL))
         var password = mutableStateOf("pass")
         var useFallbackAddress = mutableStateOf(false)
@@ -622,6 +624,7 @@ class WebDAVService : Service(),
 
         fun savePaths(context: Context) {
             context.getSharedPreferences("network_share_prefs", MODE_PRIVATE).edit {
+                port.value?.let { putInt("port", it) } ?: remove("port")
                 putBoolean("auth_enabled", isAuthEnabled.value)
                 putString("username", username.value)
                 putString("password", password.value)
@@ -637,6 +640,7 @@ class WebDAVService : Service(),
                 sanitizeHostnameSegment(prefs.getString("username", Build.MODEL) ?: Build.MODEL)
             password.value = prefs.getString("password", "pass") ?: "pass"
             useFallbackAddress.value = prefs.getBoolean("use_fallback_address", false)
+            port.value = prefs.getInt("port", 0).takeIf { it > 0 }
             val usedDefaults = FileManager.applySelectedPaths(prefs.getStringSet("shared_paths", null))
             if (usedDefaults) savePaths(context)
         }
