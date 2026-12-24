@@ -65,8 +65,8 @@ class WSDiscoveryService(
     private var httpServerSocket: ServerSocket? = null
     private var llmnrSocket: MulticastSocket? = null
     private var mdnsSocket: MulticastSocket? = null
-    private var ssdpNotifySocket: MulticastSocket? = null
     private var ssdpListenSocket: MulticastSocket? = null
+    private var workers = emptyList<Thread>()
 
     fun start() {
         if (running.getAndSet(true)) return
@@ -74,23 +74,26 @@ class WSDiscoveryService(
         checkAndBumpMetadataVersion()
         getModelName()
         logAvailableInterfaces()
-        thread(name = "WSD-Multicast") { runMulticastListener() }
-        thread(name = "WSD-Http") { runHttpListener() }
-        thread(name = "WSD-LLMNR") { runLlmnrListener() }
-        thread(name = "WSD-MDNS") { runMdnsListener() }
-        thread(name = "WSD-SSDP-Notify") { runSsdpNotify() }
-        thread(name = "WSD-SSDP-Listen") { runSsdpMSearch() }
+        workers = listOf(
+            thread(name = "WSD-Multicast") { runMulticastListener() },
+            thread(name = "WSD-Http") { runHttpListener() },
+            thread(name = "WSD-LLMNR") { runLlmnrListener() },
+            thread(name = "WSD-MDNS") { runMdnsListener() },
+            thread(name = "WSD-SSDP-Notify") { runSsdpNotify() },
+            thread(name = "WSD-SSDP-Listen") { runSsdpMSearch() }
+        )
     }
 
     fun stop() {
-        running.set(false)
+        if (!running.getAndSet(false)) return
         multicastSocket?.close()
         httpServerSocket?.close()
         llmnrSocket?.close()
         mdnsSocket?.close()
-        ssdpNotifySocket?.close()
         ssdpListenSocket?.close()
-        sendSsdpByebye()
+        workers.forEach { it.interrupt() }
+        workers.forEach { it.join(200) }
+        thread { sendSsdpByebye() }
     }
 
     private fun getModelName() {

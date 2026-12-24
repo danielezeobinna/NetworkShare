@@ -93,7 +93,6 @@ class WebDAVService : Service(),
 
         NetworkManager.registerHardwareReceiver(this)
         FileManager.registerMediaReceiver(this)
-        acquireLocks()
 
         startForeground(SERVICE_NOTIFICATION_ID, noNetworkNotification(continuing = false))
 
@@ -147,35 +146,42 @@ class WebDAVService : Service(),
     private fun releaseLocks() {
         wakeLock?.takeIf { it.isHeld }?.release()
         wifiLock?.takeIf { it.isHeld }?.release()
+        wakeLock = null
+        wifiLock = null
     }
 
     // ── NetworkEventListener ──────────────────────────────────
 
     override fun onNetworkTrustChanged(state: NetworkState, ssid: String) {
+        if (state == NetworkState.TRUSTED) acquireLocks() else releaseLocks()
         val wasTrusted = networkState.value == NetworkState.TRUSTED
         isNetworkTrusted.value = state == NetworkState.TRUSTED
         networkState.value = state
 
         when (state) {
             NetworkState.TRUSTED -> {
-                if (isRunning) showSharingOn()
-                wsDiscoveryService.start()
+                if (isRunning) {
+                    showSharingOn()
+                    if (server == null) startWebDAVServer() else wsDiscoveryService.start()
+                }
             }
 
             NetworkState.NO_NETWORK -> {
-                if (isRunning) notifyService(noNetworkNotification(continuing = wasTrusted))
-                wsDiscoveryService.stop()
+                stopActiveServer()
                 broadcastCurrentAddresses()
+                if (isRunning) notifyService(noNetworkNotification(continuing = wasTrusted))
             }
 
             NetworkState.UNTRUSTED -> {
-                wsDiscoveryService.stop()
                 if (NetworkManager.getTrust(ssid) == NetworkManager.Trust.BLOCKED) {
+                    stopActiveServer()
+                    broadcastCurrentAddresses()
                     notifyService(
                         sharingOffNotification("This network is blocked. Open the app to manage trusted networks.")
                     )
-                } else if (isRunning) {
-                    notifyService(noNetworkNotification(continuing = wasTrusted))
+                } else {
+                    wsDiscoveryService.stop()
+                    if (isRunning) notifyService(noNetworkNotification(continuing = wasTrusted))
                 }
             }
         }
@@ -294,8 +300,11 @@ class WebDAVService : Service(),
                 toast("You're connected to multiple networks. For a secure, reliable share, connect to only one at a time.")
             }
 
-            if (NetworkManager.getLocalIpAddress() == null) {
-                Log.w(TAG, "No IP address available — server not started")
+            val isBlocked = networkState.value != NetworkState.TRUSTED &&
+                    NetworkManager.getTrust(currentSsid) == NetworkManager.Trust.BLOCKED
+
+            if (NetworkManager.getLocalIpAddress() == null || isBlocked) {
+                Log.w(TAG, "No network or blocked network, server not started")
                 broadcastCurrentAddresses()
                 return
             }
@@ -315,7 +324,7 @@ class WebDAVService : Service(),
                 Log.e(TAG, "Failed to start server after multiple attempts")
             }
 
-            wsDiscoveryService.start()
+            if (server != null && isNetworkTrusted.value) wsDiscoveryService.start()
             broadcastCurrentAddresses()
         } finally {
             isStartingServer = false
