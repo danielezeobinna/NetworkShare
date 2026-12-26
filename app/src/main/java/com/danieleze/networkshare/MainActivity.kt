@@ -432,13 +432,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                                                         username = viewModel.username,
                                                         password = viewModel.password,
                                                         noPaths = viewModel.selectedPaths.isEmpty(),
-                                                        onAuthToggle = { enabled ->
-                                                            viewModel.setAuthEnabled(
-                                                                enabled,
-                                                                this@MainActivity
-                                                            )
-                                                            if (!enabled) handleToggle(false)
-                                                        },
+                                                        onAuthToggle = { enabled -> viewModel.setAuthEnabled(enabled, this@MainActivity) },
                                                         onUsernameChange = {
                                                             viewModel.setUsername(
                                                                 it
@@ -796,6 +790,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     }
 
     private fun toggleService(start: Boolean) {
+        viewModel.setSharingOn(this, start)
         val intent = Intent(this, WebDAVService::class.java)
         try {
             if (start) {

@@ -20,6 +20,10 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
             intent.action == "android.intent.action.QUICKBOOT_POWERON"
         ) {
+            val prefs = context.getSharedPreferences("network_share_prefs", Context.MODE_PRIVATE)
+            Log.d("BootReceiver", "sharing_on=${prefs.getBoolean("sharing_on", false)}")
+            if (!prefs.getBoolean("sharing_on", false)) return
+
             WebDAVService.loadPaths(context)
             context.startForegroundService(Intent(context, WebDAVService::class.java))
         }
@@ -64,6 +68,7 @@ class WebDAVService : Service(),
         isRunning = true
         when (intent?.action) {
             ACTION_STOP -> {
+                setSharingOn(this, false)
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -89,6 +94,8 @@ class WebDAVService : Service(),
     }
 
     private fun startFullService() {
+        loadPaths(this)
+        wsDiscoveryService.friendlyName = username.value
         createChannels()
 
         NetworkManager.registerHardwareReceiver(this)
@@ -590,10 +597,8 @@ class WebDAVService : Service(),
         var username = mutableStateOf(sanitizeHostnameSegment(Build.MODEL))
         var password = mutableStateOf("pass")
         var useFallbackAddress = mutableStateOf(false)
-
         @Volatile
         var activeServerInfo: ServerInfo? = null
-
         val friendlyServerAddress: String
             get() {
                 val info = activeServerInfo ?: return DEFAULT_ADDRESS
@@ -606,8 +611,13 @@ class WebDAVService : Service(),
             return "${info?.scheme ?: "http"}://${info?.ip ?: "0.0.0.0"}:${info?.port ?: 8080}"
         }
 
-        // Transfer cancellation
+        fun setSharingOn(context: Context, on: Boolean) {
+            context.getSharedPreferences("network_share_prefs", MODE_PRIVATE).edit {
+                putBoolean("sharing_on", on)
+            }
+        }
 
+        // Transfer cancellation
         private val cancelledFiles = Collections.synchronizedSet(mutableSetOf<String>())
 
         fun requestCancel(fileName: String) {

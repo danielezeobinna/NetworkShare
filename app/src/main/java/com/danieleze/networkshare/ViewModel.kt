@@ -87,6 +87,10 @@ class ViewModel(application: Application) : androidx.lifecycle.AndroidViewModel(
             })
     }
 
+    fun setSharingOn(context: Context, on: Boolean) {
+        WebDAVService.setSharingOn(context, on)
+    }
+
     fun savePort(value: Int?, context: Context) {
         if (value == port) return
         WebDAVService.port.value = value
@@ -97,6 +101,7 @@ class ViewModel(application: Application) : androidx.lifecycle.AndroidViewModel(
     fun setAuthEnabled(enabled: Boolean, context: Context) {
         WebDAVService.isAuthEnabled.value = enabled
         WebDAVService.savePaths(context)
+        restartServer(context)
     }
 
     fun setUsername(value: String) {
